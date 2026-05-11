@@ -26,6 +26,12 @@ logging:
     root: INFO
     com.todo.tracker: DEBUG
 
+app:
+  jwt:
+    # HS256 requires >= 256 bits (32 bytes). Override in production via JWT_SECRET.
+    secret: ${JWT_SECRET:DevOnlySecretKey MustBe32BytesMinimum!!}
+    expiration-ms: 86400000
+
 springdoc:
   api-docs:
     path: /api-docs

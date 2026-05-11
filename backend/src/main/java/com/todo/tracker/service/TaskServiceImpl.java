@@ -3,8 +3,11 @@ package com.todo.tracker.service;
 import com.todo.tracker.dto.TaskRequestDto;
 import com.todo.tracker.dto.TaskResponseDto;
 import com.todo.tracker.entity.Task;
+import com.todo.tracker.entity.User;
 import com.todo.tracker.exception.ResourceNotFoundException;
 import com.todo.tracker.repository.TaskRepository;
+import com.todo.tracker.repository.UserRepository;
+import com.todo.tracker.security.CurrentUserProvider;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -14,14 +17,21 @@ import org.springframework.stereotype.Service;
 public class TaskServiceImpl implements TaskService {
 
     private final TaskRepository taskRepository;
+    private final UserRepository userRepository;
+    private final CurrentUserProvider currentUserProvider;
 
-    public TaskServiceImpl(TaskRepository taskRepository) {
+    public TaskServiceImpl(
+            TaskRepository taskRepository, UserRepository userRepository, CurrentUserProvider currentUserProvider) {
         this.taskRepository = taskRepository;
+        this.userRepository = userRepository;
+        this.currentUserProvider = currentUserProvider;
     }
 
     @Override
     public TaskResponseDto createTask(TaskRequestDto requestDto) {
+        User user = currentUser();
         Task task = Task.builder()
+                .user(user)
                 .title(requestDto.getTitle())
                 .description(requestDto.getDescription())
                 .priority(requestDto.getPriority())
@@ -29,36 +39,43 @@ public class TaskServiceImpl implements TaskService {
                 .completed(requestDto.isCompleted())
                 .build();
         Task savedTask = taskRepository.save(task);
-        log.info("Task created with id={}", savedTask.getId());
+        log.info("Task created with id={} for user={}", savedTask.getId(), user.getUsername());
         return mapToResponse(savedTask);
     }
 
     @Override
     public List<TaskResponseDto> getAllTasks(Boolean completed, String search) {
+        User user = currentUser();
+        Long userId = user.getId();
         String query = search == null ? "" : search.trim();
         List<Task> tasks;
         if (completed != null && !query.isEmpty()) {
-            tasks = taskRepository.findByCompletedAndTitleContainingIgnoreCase(completed, query);
+            tasks = taskRepository.findByUser_IdAndCompletedAndTitleContainingIgnoreCase(userId, completed, query);
         } else if (completed != null) {
-            tasks = taskRepository.findByCompleted(completed);
+            tasks = taskRepository.findByUser_IdAndCompleted(userId, completed);
         } else if (!query.isEmpty()) {
-            tasks = taskRepository.findByTitleContainingIgnoreCase(query);
+            tasks = taskRepository.findByUser_IdAndTitleContainingIgnoreCase(userId, query);
         } else {
-            tasks = taskRepository.findAll();
+            tasks = taskRepository.findByUser_Id(userId);
         }
-        log.info("Fetched {} tasks with completed={} and search='{}'", tasks.size(), completed, query);
+        log.info(
+                "Fetched {} tasks for user={} with completed={} and search='{}'",
+                tasks.size(),
+                user.getUsername(),
+                completed,
+                query);
         return tasks.stream().map(this::mapToResponse).toList();
     }
 
     @Override
     public TaskResponseDto getTaskById(Long id) {
-        Task task = findById(id);
+        Task task = findOwnedTask(id);
         return mapToResponse(task);
     }
 
     @Override
     public TaskResponseDto updateTask(Long id, TaskRequestDto requestDto) {
-        Task task = findById(id);
+        Task task = findOwnedTask(id);
         task.setTitle(requestDto.getTitle());
         task.setDescription(requestDto.getDescription());
         task.setPriority(requestDto.getPriority());
@@ -71,7 +88,7 @@ public class TaskServiceImpl implements TaskService {
 
     @Override
     public TaskResponseDto markCompleted(Long id) {
-        Task task = findById(id);
+        Task task = findOwnedTask(id);
         task.setCompleted(true);
         Task updated = taskRepository.save(task);
         log.info("Task marked complete with id={}", updated.getId());
@@ -80,13 +97,22 @@ public class TaskServiceImpl implements TaskService {
 
     @Override
     public void deleteTask(Long id) {
-        Task task = findById(id);
+        Task task = findOwnedTask(id);
         taskRepository.delete(task);
         log.info("Task deleted with id={}", id);
     }
 
-    private Task findById(Long id) {
-        return taskRepository.findById(id)
+    private User currentUser() {
+        String username = currentUserProvider.getUsername();
+        return userRepository
+                .findByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + username));
+    }
+
+    private Task findOwnedTask(Long id) {
+        User user = currentUser();
+        return taskRepository
+                .findByIdAndUser_Id(id, user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Task not found with id: " + id));
     }
 

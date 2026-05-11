@@ -26,6 +26,34 @@ body {
   margin: 0;
 }
 
+.header-with-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.muted {
+  color: #94a3b8;
+  font-size: 0.9rem;
+}
+
+.auth-layout {
+  max-width: 480px;
+}
+
+.auth-card h2 {
+  margin-top: 0;
+}
+
 .card {
   background: rgba(15, 23, 42, 0.75);
   border: 1px solid #334155;

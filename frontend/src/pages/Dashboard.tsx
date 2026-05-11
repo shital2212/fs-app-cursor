@@ -7,7 +7,12 @@ import TaskForm from "../components/TaskForm";
 import TaskList from "../components/TaskList";
 import type { Task, TaskFormData } from "../types/task";
 
-function Dashboard() {
+type DashboardProps = {
+  username: string;
+  onLogout: () => void;
+};
+
+function Dashboard({ username, onLogout }: DashboardProps) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState("all");
@@ -78,9 +83,17 @@ function Dashboard() {
 
   return (
     <main className="container">
-      <header className="header">
-        <h1>To-Do Task Tracker</h1>
-        <p>Track priorities, due dates, and completion status.</p>
+      <header className="header header-with-actions">
+        <div>
+          <h1>To-Do Task Tracker</h1>
+          <p>Track priorities, due dates, and completion status.</p>
+        </div>
+        <div className="header-actions">
+          <span className="muted">Signed in as {username}</span>
+          <button type="button" onClick={onLogout}>
+            Sign out
+          </button>
+        </div>
       </header>
       <TaskForm selectedTask={selectedTask} onSubmit={handleSubmit} onCancelEdit={() => setSelectedTask(null)} />
       <TaskFilters

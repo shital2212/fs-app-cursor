@@ -4,6 +4,7 @@ import com.todo.tracker.dto.TaskRequestDto;
 import com.todo.tracker.dto.TaskResponseDto;
 import com.todo.tracker.service.TaskService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/tasks")
+@SecurityRequirement(name = "bearer-jwt")
 public class TaskController {
 
     private final TaskService taskService;

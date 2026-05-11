@@ -9,8 +9,11 @@ import static org.mockito.Mockito.when;
 import com.todo.tracker.dto.TaskRequestDto;
 import com.todo.tracker.entity.Priority;
 import com.todo.tracker.entity.Task;
+import com.todo.tracker.entity.User;
 import com.todo.tracker.exception.ResourceNotFoundException;
 import com.todo.tracker.repository.TaskRepository;
+import com.todo.tracker.repository.UserRepository;
+import com.todo.tracker.security.CurrentUserProvider;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -27,15 +30,28 @@ class TaskServiceImplTest {
     @Mock
     private TaskRepository taskRepository;
 
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private CurrentUserProvider currentUserProvider;
+
     @InjectMocks
     private TaskServiceImpl taskService;
 
     private Task sampleTask;
+    private User demoUser;
 
     @BeforeEach
     void setUp() {
+        demoUser = User.builder()
+                .id(1L)
+                .username("demo")
+                .password("encoded")
+                .build();
         sampleTask = Task.builder()
                 .id(1L)
+                .user(demoUser)
                 .title("Sample")
                 .description("Sample task")
                 .priority(Priority.HIGH)
@@ -44,6 +60,8 @@ class TaskServiceImplTest {
                 .createdAt(LocalDateTime.now())
                 .updatedAt(LocalDateTime.now())
                 .build();
+        when(currentUserProvider.getUsername()).thenReturn("demo");
+        when(userRepository.findByUsername("demo")).thenReturn(Optional.of(demoUser));
     }
 
     @Test
@@ -73,13 +91,13 @@ class TaskServiceImplTest {
 
     @Test
     void getTaskById_whenMissing_shouldThrowException() {
-        when(taskRepository.findById(100L)).thenReturn(Optional.empty());
+        when(taskRepository.findByIdAndUser_Id(100L, 1L)).thenReturn(Optional.empty());
         assertThrows(ResourceNotFoundException.class, () -> taskService.getTaskById(100L));
     }
 
     @Test
     void markCompleted_shouldSetCompletedTrue() {
-        when(taskRepository.findById(1L)).thenReturn(Optional.of(sampleTask));
+        when(taskRepository.findByIdAndUser_Id(1L, 1L)).thenReturn(Optional.of(sampleTask));
         when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         var result = taskService.markCompleted(1L);

@@ -1,0 +1,23 @@
+### Get all tasks
+GET http://localhost:8080/api/tasks
+
+### Search tasks by title
+GET http://localhost:8080/api/tasks?search=sprint
+
+### Filter completed tasks
+GET http://localhost:8080/api/tasks?completed=true
+
+### Create a task
+POST http://localhost:8080/api/tasks
+Content-Type: application/json
+
+{
+  "title": "Release prep",
+  "description": "Prepare deployment checklist",
+  "priority": "HIGH",
+  "dueDate": "2026-12-25",
+  "completed": false
+}
+
+### Mark completed
+PATCH http://localhost:8080/api/tasks/1/complete

@@ -51,11 +51,13 @@ fs-app-cursor/
 - `backend/repository/TaskRepository.java`: Spring Data repository and filter/search queries.
 - `backend/service/TaskService.java`: Service contract for task use cases.
 - `backend/service/TaskServiceImpl.java`: Business logic, mapping, logging.
-- `backend/controller/TaskController.java`: REST APIs with HTTP status handling and CORS.
+- `backend/controller/TaskController.java`: REST APIs with HTTP status handling.
 - `backend/exception/*`: Global exception handling and API error response model.
 - `backend/config/OpenApiConfig.java`: Swagger/OpenAPI metadata.
 - `backend/config/DataSeeder.java`: Sample startup data seeding.
-- `backend/src/main/resources/application.yml`: H2, JPA, logging, CORS, Swagger, server config.
+- `backend/src/main/resources/application.yml`: H2, JPA, logging, Swagger, server config.
+- `backend/src/main/java/com/todo/tracker/config/CorsConfig.java`: CORS for local dev (any localhost port).
+- `frontend/nginx.conf`: Reverse proxy `/api` to the backend container in Docker.
 - `backend/src/test/.../TaskServiceImplTest.java`: Sample JUnit + Mockito tests.
 - `backend/api-tests.http`: API request examples for manual testing.
 - `backend/Dockerfile`: Multi-stage backend container build.
@@ -108,9 +110,10 @@ docker compose up --build
 docker compose down
 ```
 
-Containers:
-- Frontend: [http://localhost:5173](http://localhost:5173)
-- Backend: [http://localhost:8080](http://localhost:8080)
+With the default `docker-compose.yml` port mappings:
+
+- UI: [http://localhost:5175](http://localhost:5175) — the app calls **`/api` on the same origin**; Nginx forwards those requests to the backend container (no hardcoded `localhost:8080` in the browser).
+- Direct API (optional): [http://localhost:9080](http://localhost:9080) (host port mapped to container `8080`).
 
 ## API Endpoints Summary
 
@@ -139,4 +142,4 @@ Containers:
 ## Notes
 
 - Backend is configured for Java 21. Ensure `JAVA_HOME` points to JDK 21 before running Maven.
-- CORS is enabled for frontend origin `http://localhost:5173`.
+- CORS allows `http://localhost:*` and `http://127.0.0.1:*` for local development (e.g. opening Swagger or the Vite dev server on any port). Docker UI traffic uses same-origin `/api` via Nginx, so it does not depend on CORS.

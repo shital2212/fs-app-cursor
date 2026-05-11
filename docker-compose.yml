@@ -3,14 +3,14 @@ services:
     build:
       context: ./backend
     ports:
-      - "8080:8080"
+      - "9080:8080"
     container_name: task-tracker-backend
 
   frontend:
     build:
       context: ./frontend
     ports:
-      - "5173:80"
+      - "5175:80"
     depends_on:
       - backend
     container_name: task-tracker-frontend

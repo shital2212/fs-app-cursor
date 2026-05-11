@@ -31,7 +31,3 @@ springdoc:
     path: /api-docs
   swagger-ui:
     path: /swagger-ui.html
-
-app:
-  cors:
-    allowed-origin: http://localhost:5173
